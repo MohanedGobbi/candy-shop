@@ -1,5 +1,5 @@
 "use strict";
-const { app, BrowserWindow, ipcMain, shell } = require("electron");
+const { app, BrowserWindow, ipcMain, shell, Menu } = require("electron");
 const path = require("path");
 const { Store } = require("./db.cjs");
 const { runSync } = require("./sync.cjs");
@@ -33,6 +33,29 @@ function createWindow() {
     if (input.type === "keyDown" && input.key === "F11") {
       event.preventDefault();
       mainWindow.webContents.send("key:f11");
+    }
+  });
+
+  // Right-click context menu for Cut / Copy / Paste / Select All.
+  mainWindow.webContents.on("context-menu", (_event, params) => {
+    const template = [];
+    if (params.isEditable) {
+      template.push(
+        { role: "cut", label: "Couper", enabled: params.editFlags.canCut },
+        { role: "copy", label: "Copier", enabled: params.editFlags.canCopy },
+        { role: "paste", label: "Coller", enabled: params.editFlags.canPaste },
+        { type: "separator" },
+        { role: "selectAll", label: "Tout sélectionner", enabled: params.editFlags.canSelectAll }
+      );
+    } else if (params.selectionText && params.selectionText.trim()) {
+      template.push(
+        { role: "copy", label: "Copier" },
+        { type: "separator" },
+        { role: "selectAll", label: "Tout sélectionner" }
+      );
+    }
+    if (template.length > 0) {
+      Menu.buildFromTemplate(template).popup({ window: mainWindow });
     }
   });
 
